@@ -1,0 +1,48 @@
+# Pipeline (CI): a cada push, o GitHub compila e testa o projeto.
+# Ele NÃO acessa a AWS: não guarda chave SSH nem abre a porta 22.
+name: CI - compilar e testar
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  java:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Compilar o gerenciador (Java)
+        run: javac -d out Java/src/Main.java
+
+      - name: Testar se as tarefas ficam salvas no arquivo
+        run: |
+          cd out
+          printf '1\nTarefa de teste do pipeline\n0\n' | java Main
+          grep -q 'PENDENTE;Tarefa de teste do pipeline' tarefas.txt
+          printf '0\n' | java Main | grep '1 tarefa(s) carregada(s)'
+
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar os programas em C
+        run: |
+          cd c/src
+          gcc -Wall -o ponteiros ponteiros.c
+          gcc -Wall -o alocacao alocacao.c
+          gcc -Wall -o unioes unioes.c
+
+      - name: Rodar os programas em C
+        run: |
+          cd c/src
+          ./ponteiros
+          ./alocacao
+          ./unioes
